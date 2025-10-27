@@ -1,0 +1,162 @@
+# ============================================================
+# ⚙️ NATRON ENTRY CONFIG — BTCUSD H1 (Swing Regime Layer)
+# ============================================================
+
+meta:
+  symbol: "BTCUSD"
+  timeframe: "H1"
+  version: "V5.0"
+  author: "Natron AI"
+  mode: "Swing"
+  description: "Configuration for BTC H1 — multi-regime decision layer"
+
+# ============================================================
+# 🧠 MODEL PATHS
+# ============================================================
+models:
+  regime_model: "/Users/macmini/Natron/models_btc_h1/natron_multi_regime_h1.pt"
+  regime_encoder: "/Users/macmini/Natron/models_btc_h1/regime_label_encoder_h1.pkl"
+  regime_scaler: "/Users/macmini/Natron/models_btc_h1/regime_scaler_h1.pkl"
+
+  lgb_buy: "/Users/macmini/Natron/models_btc_h1/model_buy_LGB_H1.pkl"
+  lgb_sell: "/Users/macmini/Natron/models_btc_h1/model_sell_LGB_H1.pkl"
+
+# ============================================================
+# 📊 FEATURE CONFIGURATION
+# ============================================================
+features:
+  regime_neuron:
+    - ADX
+    - ATR_norm
+    - trend_strength
+    - trend_slope_delta
+    - adx_delta
+    - Body_pct
+    - EMA50_slope
+    - EMA100_slope
+
+  lgb_h1:
+    - RSI_21
+    - EMA_50
+    - EMA_100
+    - EMA_200
+    - ADX
+    - ATR14
+    - ATR_norm
+    - trend_strength
+    - trend_slope_delta
+    - adx_delta
+    - Body_pct
+    - EMA50_slope
+    - EMA100_slope
+    - in_premium
+    - in_discount
+    - dist_to_mid
+    - OB_strength_bull
+    - OB_strength_bear
+    - sweep_up
+    - sweep_down
+    - hour
+    - dow
+
+# ============================================================
+# 🧭 REGIME BEHAVIOR MAP
+# ============================================================
+regime_thresholds:
+  BULL_STRONG:
+    bias_weight: 1.00
+    min_conf: 0.55
+    atr_factor: 1.10
+    risk_mode: "aggressive"
+  BULL_WEAK:
+    bias_weight: 0.75
+    min_conf: 0.60
+    atr_factor: 1.00
+    risk_mode: "normal"
+  BEAR_STRONG:
+    bias_weight: -1.00
+    min_conf: 0.55
+    atr_factor: 1.10
+    risk_mode: "aggressive"
+  BEAR_WEAK:
+    bias_weight: -0.75
+    min_conf: 0.60
+    atr_factor: 1.00
+    risk_mode: "normal"
+  RANGE:
+    bias_weight: 0.00
+    min_conf: 0.65
+    atr_factor: 0.85
+    risk_mode: "defensive"
+  VOLATILE:
+    bias_weight: 0.00
+    min_conf: 0.80
+    atr_factor: 1.50
+    risk_mode: "pause"
+
+# ============================================================
+# ⚡ REALTIME ENGINE
+# ============================================================
+realtime_update:
+  enabled: true
+  interval_sec: 60
+  cancel_if_vol_spike: true
+  atr_spike_threshold: 2.5
+  pause_on_regime: ["VOLATILE"]
+  merge_mtf: false
+
+# ============================================================
+# ⚙️ CONTEXT & FILTER SETTINGS (H1)
+# ============================================================
+context_filter:
+  entry_factor: 0.40
+  allow_in_regimes: ["BULL_STRONG", "BEAR_STRONG", "BULL_WEAK", "BEAR_WEAK"]
+  enable_ctx_boost: true
+  ctx_boost_value: 0.10
+  strong_regimes: ["BULL_STRONG", "BEAR_STRONG"]
+  risk_adjustment:
+    aggressive: 1.2
+    normal: 1.0
+    defensive: 0.7
+    pause: 0.0
+  device: "mps"
+
+min_context: 0.55
+
+# ============================================================
+# 🎯 ENTRY / EXIT RULES
+# ============================================================
+entry_logic:
+  entry_type: "limit"
+  entry_zone_atr_ratio: 0.8         # Hồi sâu 80% ATR, phù hợp swing setups
+  cancel_after_minutes: 360         # Giữ lệnh tối đa 6 giờ
+  tp_atr_mult: 4.0                  # TP dài hơn (4×ATR)
+  sl_atr_mult: 1.8                  # SL an toàn hơn
+  trail_active: true
+  trail_trigger_atr_mult: 2.0       # Kích hoạt trailing khi lời 2×ATR
+  trail_step_ratio: 0.4             # Dời SL theo 40% ATR
+
+exit_logic:
+  opposite_signal_exit: true
+  take_profit_dynamic: true
+  volatility_exit_enabled: true
+
+# ============================================================
+# 🧮 CONFIDENCE & ADAPTIVE FEEDBACK
+# ============================================================
+confidence_control:
+  dynamic_threshold: true
+  temperature_scaling: true
+  feedback_learning: true
+  min_adaptive_gain: 0.9
+  max_adaptive_gain: 1.1
+
+# ============================================================
+# 🧾 LOGGING & OUTPUT
+# ============================================================
+logging:
+  save_predictions: true
+  log_file: "/Users/macmini/Natron/logs/natron_predictions_h1.csv"
+  log_realtime_events: true
+  realtime_file: "/Users/macmini/Natron/logs/realtime_events_h1.csv"
+  verbose: false

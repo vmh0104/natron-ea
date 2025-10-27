@@ -1,0 +1,47 @@
+entry_factor: 0.792
+sl_atr_mult: 2.64
+tp_atr_mult: 4
+trail_trigger: 1.3
+trail_step: 0.1
+cancel_timer: 14
+min_context: 0.5
+exit_context: 0.3
+enable_ctx_boost: true
+ctx_boost_value: 0.12
+strong_regimes:
+- BULL_STRONG
+allow_in_regimes:
+- BULL_STRONG
+- BEAR_STRONG
+- BULL_WEAK
+- BEAR_WEAK
+- VOLATILE
+auto_volatility_adjust:
+  enabled: true
+  atr_thresholds:
+    high: 13
+  volatile_params:
+    entry_factor: 0.85
+    sl_atr_mult: 2.2
+    tp_atr_mult: 4.2
+    trail_trigger: 1.3
+    trail_step: 0.12
+auto_entry_adjust:
+  enabled: true
+  context_sensitive: true
+  ctx_boost_threshold: 0.7
+  ctx_boost_factor: 0.9
+  factors:
+    strong_trend: 0.6
+    weak_trend: 0.55
+    range: 0.7
+    volatile: 0.5
+  fallback: 0.5
+risk_adjust_mode: defensive
+weak_regimes:
+- BEAR_WEAK
+- BULL_WEAK
+- BEAR_STRONG
+- RANGE
+- VOLATILE
+last_auto_update: '2025-10-26T22:11:18.693663'

@@ -1,0 +1,53 @@
+# ================================
+# Natron EntryStable Config (V5.2 Safe Volatility)
+# ================================
+
+# --- Entry / Exit Parameters (bình thường) ---
+entry_factor: 0.88        # vào sớm hơn
+sl_atr_mult: 2.4
+tp_atr_mult: 4
+trail_trigger: 1.3
+trail_step: 0.10
+cancel_timer: 14
+
+# --- Context Filters ---
+min_context: 0.4
+exit_context: 0.3
+
+# --- Auto Context Boost ---
+enable_ctx_boost: true
+ctx_boost_value: 0.12
+strong_regimes:
+  - BULL_STRONG
+  - BEAR_STRONG
+  - VOLATILE
+# --- Allowable Regimes for Entry ---
+allow_in_regimes:
+  - BULL_STRONG
+  - BEAR_STRONG
+  - BULL_WEAK
+  - BEAR_WEAK
+  - VOLATILE
+# --- Auto Volatility Adjustment ---
+auto_volatility_adjust:
+  enabled: true
+  atr_thresholds:
+    high: 13              # chỉ kích hoạt nếu ATR > 13 (biến động mạnh cho vàng)
+  volatile_params:        # dùng khi thị trường mạnh
+    entry_factor: 0.85     # vào sát hơn khi ATR cao
+    sl_atr_mult: 2.2      # SL thu hẹp hơn
+    tp_atr_mult: 4.2      # TP thu hẹp hơn
+    trail_trigger: 1.3    # kích hoạt trailing sớm hơn
+    trail_step: 0.12      # dời SL mềm hơn, giảm quét
+# --- Auto Entry Adjust (Dynamic Entry Zone theo Regime) ---
+auto_entry_adjust:
+  enabled: true                # bật chế độ tự điều chỉnh vùng hồi
+  context_sensitive: true         # bật chế độ điều chỉnh theo độ mạnh context
+  ctx_boost_threshold: 0.70       # nếu |bull - bear| > 0.7 → giảm hồi thêm 10%
+  ctx_boost_factor: 0.9           # nhân thêm hệ số này để giảm entry_factor
+  factors:
+    strong_trend: 0.6         # vào vừa phải hơn khi trend mạnh (BULL_STRONG / BEAR_STRONG)
+    weak_trend: 0.55           # hồi trung bình khi trend yếu (BULL_WEAK / BEAR_WEAK)
+    range: 0.7                # hồi sâu hơn trong thị trường sideway
+    volatile: 0.5             # hồi vừa phải khi biến động mạnh (VOLATILE)
+  fallback: 0.5               # nếu không xác định được regime → dùng mặc định

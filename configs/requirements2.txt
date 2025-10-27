@@ -1,0 +1,15 @@
+source /Users/macmini/Natron/venv/bin/activate
+source /Users/macmini/Natron/venv_news/bin/activate
+
+
+/Users/macmini/Natron/venv_news/bin/python /Users/macmini/Natron/sentiment_adapter_xau.py
+/Users/macmini/Natron/venv_news/bin/python /Users/macmini/Natron/sentiment_adapter_btc.py
+
+pip install torch==2.2.2 transformers==4.40.2 requests newsapi-python --break-system-packages
+
+
+deactivate
+
+#8286507374
+8286507374:AAEIICpwRdQfo9EAAvi73xbmJ3bQKLxqeaQ
+#-4915344446

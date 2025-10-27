@@ -1,0 +1,56 @@
+# ================================
+# Natron EntryStable Config (BTC - V5.3 Aggressive Balanced)
+# ================================
+
+# --- Entry / Exit Parameters (aggressive) ---
+entry_factor: 0.85        # giảm nhẹ để vào lệnh nhiều hơn
+sl_atr_mult: 2.4          # SL hơi hẹp hơn để tối ưu rủi ro
+tp_atr_mult: 3.8         # TP hợp lý để duy trì R:R cân bằng
+trail_trigger: 1.4        # giữ nguyên trailing trigger
+trail_step: 0.15          # giữ nguyên trail step
+cancel_timer: 30           # tăng thời gian hủy lệnh để linh hoạt hơn
+
+# --- Context Filters ---
+min_context: 0.4         # giảm yêu cầu độ tin cậy để vào lệnh nhiều hơn
+exit_context: 0.3        # giữ nguyên
+
+# --- Auto Context Boost ---
+enable_ctx_boost: true
+ctx_boost_value: 0.12
+strong_regimes:
+  - BULL_STRONG
+  - BEAR_STRONG
+  - VOLATILE
+
+# --- Allowable Regimes for Entry ---
+allow_in_regimes:
+  - BULL_STRONG
+  - BEAR_STRONG
+  - BULL_WEAK
+  - BEAR_WEAK
+  - VOLATILE
+
+# --- Auto Volatility Adjustment ---
+auto_volatility_adjust:
+  enabled: true
+  atr_thresholds:
+    high: 400              # tăng ngưỡng kích hoạt do thị trường biến động mạnh hơn
+  volatile_params:        
+    entry_factor: 0.9     
+    sl_atr_mult: 2.6      
+    tp_atr_mult: 4.2      
+    trail_trigger: 1.5    
+    trail_step: 0.16      
+
+# --- Auto Entry Adjust (Dynamic Entry Zone theo Regime) ---
+auto_entry_adjust:
+  enabled: true                # bật chế độ tự điều chỉnh vùng hồi
+  context_sensitive: true         # bật chế độ điều chỉnh theo độ mạnh context
+  ctx_boost_threshold: 0.75       # nếu |bull - bear| > 0.7 → giảm hồi thêm 10%
+  ctx_boost_factor: 0.88           # nhân thêm hệ số này để giảm entry_factor
+  factors:
+    strong_trend: 0.9         # hồi rất ít khi trend mạnh (BULL_STRONG / BEAR_STRONG)
+    weak_trend: 1.3           # hồi trung bình khi trend yếu (BULL_WEAK / BEAR_WEAK)
+    range: 1.5                # hồi sâu hơn trong thị trường sideway
+    volatile: 1             # hồi vừa phải khi biến động mạnh (VOLATILE)
+  fallback: 1               # nếu không xác định được regime → dùng mặc định
