@@ -1,2 +1,16 @@
+
+# Ignore virtual environments
 venv/
 venv_news/
+
+# Ignore cache & temporary files
+__pycache__/
+*.log
+*.npy
+*.h5
+*.pth
+*.zip
+*.dylib
+*.so
+*.pkl
+*.pt
