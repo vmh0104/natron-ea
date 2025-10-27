@@ -1,10 +1,11 @@
-entry_factor: 0.792
-sl_atr_mult: 2.64
-tp_atr_mult: 4
+entry_factor: 0.88
+sl_atr_mult: 2.4
+tp_atr_mult: 4.2
 trail_trigger: 1.3
 trail_step: 0.1
 cancel_timer: 14
-min_context: 0.5
+countertrend_allowed: true
+min_context: 0.51
 exit_context: 0.3
 enable_ctx_boost: true
 ctx_boost_value: 0.12
@@ -37,11 +38,43 @@ auto_entry_adjust:
     range: 0.7
     volatile: 0.5
   fallback: 0.5
-risk_adjust_mode: defensive
+risk: 0.3
+risk_adjust_mode: aggressive
+regime_overrides:
+  BEAR_STRONG:
+    min_context: 0.47
+    risk: 0.27
+    prop: 0.28
+    winrate: 0.0
+  BEAR_WEAK:
+    min_context: 0.45
+    risk: 0.27
+    prop: 0.221
+    winrate: 0.0
+  BULL_WEAK:
+    min_context: 0.58
+    risk: 0.27
+    prop: 0.157
+    winrate: 0.0
+  VOLATILE:
+    min_context: 0.39
+    risk: 0.27
+    prop: 0.143
+    winrate: 0.0
+  RANGE:
+    min_context: 0.36
+    risk: 0.27
+    prop: 0.129
+    winrate: 0.0
+  BULL_STRONG:
+    min_context: 0.6
+    risk: 0.27
+    prop: 0.07
+    winrate: 0.0
 weak_regimes:
+- BEAR_STRONG
 - BEAR_WEAK
 - BULL_WEAK
-- BEAR_STRONG
-- RANGE
 - VOLATILE
-last_auto_update: '2025-10-26T22:11:18.693663'
+- RANGE
+last_auto_update: '2025-10-27T22:16:08.717182'

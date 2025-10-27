@@ -397,45 +397,82 @@ def lgb_infer(feat: Dict[str, Any]) -> Dict[str, float]:
 # ======================================================
 def fusion_decision(neu: Dict[str, Any], lgb: Dict[str, float], forecast: Dict[str, float] = None) -> Dict[str, Any]:
     config = get_config()
-    pb, ps = lgb.get("buy"), lgb.get("sell")
 
-    # --- Filter context yếu ---
-    if neu.get("context_strength", 0.0) < config.get("min_context", 0.55):
-        print(f"⛔ Context yếu ({neu.get('context_strength'):.3f} < {config.get('min_context', 0.55)}) — bỏ qua tín hiệu.")
+    # --- Context Strength Filter ---
+    min_ctx = config.get("context_filter", {}).get("min_context", config.get("min_context", 0.55))
+    if neu.get("context_strength", 0.0) < min_ctx:
+        print(f"⛔ Context yếu ({neu.get('context_strength', 0.0):.3f} < {min_ctx:.2f}) — bỏ qua tín hiệu.")
         return {
             "signal": "NONE",
             "reason": "weak_context",
-            "buy_p": pb,
-            "sell_p": ps,
-            "diff": abs(pb - ps)
+            "buy_p": lgb.get("buy", 0.0),
+            "sell_p": lgb.get("sell", 0.0),
+            "diff": abs(lgb.get("buy", 0.0) - lgb.get("sell", 0.0))
         }
 
+    # --- Base probabilities ---
+    pb, ps = lgb.get("buy"), lgb.get("sell")
+
+    # --- Forecast weights ---
     forecast_up = forecast.get("up", 0.0) if forecast else 0.0
     forecast_down = forecast.get("down", 0.0) if forecast else 0.0
+
     vote_lgb = pb - ps
     vote_ctx = neu["context_probs"]["bull"] - neu["context_probs"]["bear"]
-    vote_fc = forecast_up - forecast_down
-    final_vote = 0.45 * vote_lgb + 0.45 * vote_ctx + 0.10 * vote_fc
+    vote_fc  = forecast_up - forecast_down
 
+    # --- Weighted fusion vote ---
+    final_vote = 0.45 * vote_lgb + 0.45 * vote_ctx + 0.10 * vote_fc
     print(f"[VoteFusion] LGB={vote_lgb:.3f} | Ctx={vote_ctx:.3f} | Forecast={vote_fc:.3f} | FinalVote={final_vote:.3f}")
 
     if pb is None or ps is None:
         return {"signal": "NONE", "reason": "no_lgb", "buy_p": 0.0, "sell_p": 0.0, "diff": 0.0}
 
+    diff = float(abs(pb - ps))
+    signal, reason = "NONE", "filter"
+
+    # --- === 🧠 Countertrend Guard (NEW) === ---
+    # Chỉ cho phép BUY ngược khi RSI < 25 và OB_bear yếu hoặc có sweep_down
+    # Chỉ cho phép SELL ngược khi RSI > 75 và OB_bull yếu hoặc sweep_up
+    rsi = neu.get("RSI_21", 50)
+    ob_bull = neu.get("OB_strength_bull", 0.0)
+    ob_bear = neu.get("OB_strength_bear", 0.0)
+    sweep_up = neu.get("sweep_up", 0)
+    sweep_down = neu.get("sweep_down", 0)
+    regime = neu.get("regime", "")
+    direction = neu.get("direction", "")
+
+    countertrend_allowed = config.get("countertrend_allowed", True)
+    countertrend_ok = True
+
+    # Nếu forecast vote ngược với regime (ví dụ BEAR_STRONG mà FinalVote>0 → BUY ngược)
+    if (("BEAR" in regime and final_vote > 0) or ("BULL" in regime and final_vote < 0)):
+        countertrend_ok = False  # mặc định chặn
+        if countertrend_allowed:
+            if (final_vote > 0 and rsi < 25 and (ob_bear < 0.25 or sweep_down == 1)):
+                countertrend_ok = True  # Cho phép BUY hồi kỹ thuật
+                reason = "countertrend_buy_ok"
+            elif (final_vote < 0 and rsi > 75 and (ob_bull < 0.25 or sweep_up == 1)):
+                countertrend_ok = True  # Cho phép SELL hồi kỹ thuật
+                reason = "countertrend_sell_ok"
+
+        if not countertrend_ok:
+            print(f"⚠️ Countertrend Guard: Chặn tín hiệu {('BUY' if final_vote>0 else 'SELL')} ngược regime {regime} | RSI={rsi:.1f} | OB_bull={ob_bull:.2f} | OB_bear={ob_bear:.2f}")
+            return {
+                "signal": "NONE",
+                "reason": "countertrend_blocked",
+                "buy_p": pb, "sell_p": ps, "diff": diff
+            }
+
+    # --- === Final Decision === ---
     if abs(final_vote) < 0.10:
         signal, reason = "NONE", "low_confidence"
     elif final_vote > 0:
-        signal, reason = "BUY", "forecast_weighted_bull"
+        signal, reason = "BUY", reason if "countertrend" in reason else "forecast_weighted_bull"
     else:
-        signal, reason = "SELL", "forecast_weighted_bear"
+        signal, reason = "SELL", reason if "countertrend" in reason else "forecast_weighted_bear"
 
-    return {
-        "signal": signal,
-        "reason": reason,
-        "buy_p": pb,
-        "sell_p": ps,
-        "diff": abs(pb - ps)
-    }
+    return {"signal": signal, "reason": reason, "buy_p": float(pb), "sell_p": float(ps), "diff": diff}
 
 # ======================================================
 # 8️⃣ Entry Engine (ATR-based)

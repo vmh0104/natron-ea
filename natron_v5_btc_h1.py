@@ -428,10 +428,21 @@ def entry_engine(close: float, atr_norm: float, direction: str, ctx: float, regi
         atr_abs = 50.0
 
     # --- Dùng config nếu có ---
-    ef = float(config.get("entry_factor", 0.40))
-    sl_mult = float(config.get("sl_atr_mult", 1.20))
-    tp_mult = float(config.get("tp_atr_mult", 2.40))
+    ef_base = float(config.get("entry_factor", 0.30))
+    sl_mult = float(config.get("sl_atr_mult", 1.00))
+    tp_mult = float(config.get("tp_atr_mult", 2.50))
     entry_type = str(config.get("entry_type", "limit")).lower()
+
+    # --- Adaptive entry_factor theo ATR ---
+    if atr_abs < 10:
+        ef = ef_base * 1.4   # ATR nhỏ → hồi sâu hơn
+    elif atr_abs < 30:
+        ef = ef_base * 1.0
+    elif atr_abs < 60:
+        ef = ef_base * 0.8
+    else:
+        ef = ef_base * 0.6   # ATR lớn → hồi ít lại
+    ef = round(ef, 3)
 
     # --- Xác định giá Entry, SL, TP ---
     if entry_type == "limit":
@@ -445,17 +456,19 @@ def entry_engine(close: float, atr_norm: float, direction: str, ctx: float, regi
             tp    = entry - tp_mult * atr_abs
         else:
             return {"entry_zone": None, "sl": None, "tp": None, "risk": 0.0, "note": "no_direction"}
+
     elif entry_type == "stop":
         if direction == "BULL":   # BUY STOP (breakout lên)
             entry = close + ef * atr_abs
-            sl    = close - sl_mult * atr_abs
-            tp    = close + tp_mult * atr_abs
+            sl    = entry - sl_mult * atr_abs
+            tp    = entry + tp_mult * atr_abs
         elif direction == "BEAR": # SELL STOP (breakout xuống)
             entry = close - ef * atr_abs
-            sl    = close + sl_mult * atr_abs
-            tp    = close - tp_mult * atr_abs
+            sl    = entry + sl_mult * atr_abs
+            tp    = entry - tp_mult * atr_abs
         else:
             return {"entry_zone": None, "sl": None, "tp": None, "risk": 0.0, "note": "no_direction"}
+
     else:
         entry, sl, tp = close, close - sl_mult * atr_abs, close + tp_mult * atr_abs
 
@@ -465,7 +478,7 @@ def entry_engine(close: float, atr_norm: float, direction: str, ctx: float, regi
         "sl": float(round(sl, 2)),
         "tp": float(round(tp, 2)),
         "risk": float(risk),
-        "note": entry_type
+        "note": f"{entry_type}_ef{ef}"
     }
 
 # ======================================================
